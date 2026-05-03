@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Anton Bengkel – Manajemen Bengkel Motor</title>
+  <meta name="description" content="Sistem manajemen bengkel motor Anton Bengkel – stok, laporan, dan lebih banyak lagi." />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════ LOGIN PAGE ═══════════════ -->
+<div id="loginPage" class="login-bg">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon"><i class="fas fa-wrench"></i></div>
+      <h1>ANTON BENGKEL</h1>
+      <p>Sistem Manajemen Bengkel Motor</p>
+    </div>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="input-group">
+        <i class="fas fa-user"></i>
+        <input type="text" id="username" placeholder="Username" required autocomplete="off"/>
+      </div>
+      <div class="input-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="password" placeholder="Password" required/>
+        <span class="eye-toggle" onclick="togglePassword()"><i class="fas fa-eye" id="eyeIcon"></i></span>
+      </div>
+      <div id="loginError" class="login-error hidden">
+        <i class="fas fa-exclamation-circle"></i> <span>Username atau password salah!</span>
+      </div>
+      <button type="submit" class="btn-login" id="loginBtn">
+        <span>Masuk</span><i class="fas fa-arrow-right"></i>
+      </button>
+      <p class="login-hint">Demo: <strong>admin</strong> / <strong>admin123</strong></p>
+    </form>
+  </div>
+  <div class="login-deco">
+    <div class="deco-circle c1"></div>
+    <div class="deco-circle c2"></div>
+    <div class="deco-circle c3"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN APP ═══════════════ -->
+<div id="appPage" class="hidden app-layout">
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay" class="hidden">
+  <div class="spinner"></div>
+</div>
+
+<!-- NOTIFICATION DROPDOWN PANEL -->
+<div id="notifPanel" class="notif-panel hidden">
+  <div class="notif-panel-head">
+    <span><i class="fas fa-bell"></i> Notifikasi Stok</span>
+    <button onclick="closeNotifPanel()"><i class="fas fa-xmark"></i></button>
+  </div>
+  <div id="notifPanelBody" class="notif-panel-body"></div>
+  <div class="notif-panel-foot">
+    <button onclick="showSection('stok', document.querySelector('.nav-item:nth-child(2)')); closeNotifPanel()">
+      <i class="fas fa-boxes-stacked"></i> Lihat Semua Stok
+    </button>
+  </div>
+</div>
+<div id="notifOverlay" class="notif-overlay hidden" onclick="closeNotifPanel()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fas fa-wrench"></i></div>
+      <div class="brand-text">
+        <span class="brand-name">ANTON</span>
+        <span class="brand-sub">BENGKEL</span>
+      </div>
+    </div>
+
+    <!-- Profil mini di sidebar -->
+    <div class="sidebar-profile" onclick="showSection('profil',this)">
+      <div class="sp-avatar"><span id="spInitial">A</span></div>
+      <div class="sp-info">
+        <div class="sp-name" id="spName">Administrator</div>
+        <div class="sp-role" id="spRole">Admin</div>
+      </div>
+      <i class="fas fa-chevron-right sp-arrow"></i>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" onclick="showSection('dashboard',this)">
+        <i class="fas fa-chart-pie"></i><span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('stok',this)">
+        <i class="fas fa-boxes-stacked"></i><span>Manajemen Stok</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('tambah',this)">
+        <i class="fas fa-plus-circle"></i><span>Tambah Produk</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('laporan',this)">
+        <i class="fas fa-file-alt"></i><span>Laporan</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('profil',this)">
+        <i class="fas fa-user-gear"></i><span>Profil Saya</span>
+      </a>
+    </nav>
+    <button class="btn-logout" onclick="logout()">
+      <i class="fas fa-right-from-bracket"></i><span>Keluar</span>
+    </button>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-right">
+        <div class="notif-bell" id="notifBellBtn" onclick="toggleNotifPanel()">
+          <i class="fas fa-bell"></i>
+          <span class="notif-badge hidden" id="notifBadge">0</span>
+        </div>
+        <div class="user-avatar" onclick="showSection('profil', document.querySelector('.nav-item:nth-child(5)'))">
+          <div class="ua-circle"><span id="userInitial">A</span></div>
+          <span id="userLabel">Admin</span>
+          <i class="fas fa-chevron-down" style="font-size:.7rem;color:var(--muted)"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- ─── DASHBOARD SECTION ─── -->
+    <section id="sec-dashboard" class="section active">
+      <div class="section-header">
+        <h2>Dashboard</h2>
+        <p id="dashGreet">Selamat datang di sistem manajemen bengkel</p>
+      </div>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="dashboard-bottom">
+        <div class="recent-card">
+          <div class="card-head"><h3><i class="fas fa-list"></i> Daftar Stok Barang</h3></div>
+          <div id="dashTable"></div>
+        </div>
+        <div class="alert-card" id="alertCard">
+          <div class="card-head"><h3><i class="fas fa-triangle-exclamation"></i> Peringatan Stok</h3></div>
+          <div id="alertList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── STOK SECTION ─── -->
+    <section id="sec-stok" class="section hidden">
+      <div class="section-header">
+        <h2>Manajemen Stok Barang</h2>
+        <p>Kelola seluruh stok barang bengkel Anda</p>
+      </div>
+      <div class="toolbar">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="searchInput" placeholder="Cari barang..." oninput="renderStokTable()"/>
+        </div>
+        <div class="filter-btns">
+          <button class="filter-btn active" onclick="setFilter('all',this)">Semua</button>
+          <button class="filter-btn" onclick="setFilter('banyak',this)">Banyak</button>
+          <button class="filter-btn" onclick="setFilter('hampir',this)">Hampir Habis</button>
+          <button class="filter-btn" onclick="setFilter('habis',this)">Habis</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="stokTable">
+          <thead>
+            <tr><th>#</th><th>Nama Barang</th><th>Jumlah Stok</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody id="stokTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─── TAMBAH SECTION ─── -->
+    <section id="sec-tambah" class="section hidden">
+      <div class="section-header">
+        <h2>Tambah Produk</h2>
+        <p>Tambahkan barang baru ke dalam stok</p>
+      </div>
+      <div class="form-card">
+        <form id="tambahForm" onsubmit="tambahProduk(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label><i class="fas fa-tag"></i> Nama Barang</label>
+              <input type="text" id="namaBaru" placeholder="Contoh: Oli Mesin" required/>
+            </div>
+            <div class="form-group">
+              <label><i class="fas fa-cubes"></i> Jumlah Stok</label>
+              <input type="number" id="stokBaru" placeholder="Contoh: 25" min="0" required/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label><i class="fas fa-layer-group"></i> Kategori</label>
+              <select id="kategoriSelect" class="form-select">
+                <option value="">-- Pilih Kategori --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label><i class="fas fa-ruler"></i> Satuan</label>
+              <input type="text" id="satuanInput" placeholder="pcs / liter / set" value="pcs"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label><i class="fas fa-money-bill"></i> Harga (Rp)</label>
+              <input type="number" id="hargaInput" placeholder="Contoh: 35000" min="0" step="500"/>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary"><i class="fas fa-plus"></i> Tambah Barang</button>
+            <button type="reset" class="btn-secondary"><i class="fas fa-rotate-left"></i> Reset</button>
+          </div>
+        </form>
+        <div id="formSuccess" class="form-success hidden">
+          <i class="fas fa-check-circle"></i> Barang berhasil ditambahkan!
+        </div>
+      </div>
+      <div class="preview-wrap">
+        <div class="card-head"><h3><i class="fas fa-table"></i> Preview Stok Terkini</h3></div>
+        <div class="table-wrapper" style="margin-top:1rem">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Nama Barang</th><th>Stok</th><th>Status</th></tr></thead>
+            <tbody id="previewTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── LAPORAN SECTION ─── -->
+    <section id="sec-laporan" class="section hidden">
+      <div class="section-header">
+        <h2>Laporan Stok</h2>
+        <p>Unduh laporan stok dalam format PDF</p>
+      </div>
+      <div class="report-grid">
+        <div class="report-info-card" id="reportStats"></div>
+        <div class="export-card">
+          <div class="export-icon"><i class="fas fa-file-pdf"></i></div>
+          <h3>Export PDF</h3>
+          <p>Unduh laporan lengkap daftar stok barang dalam format PDF</p>
+          <button class="btn-export-pdf" onclick="exportPDF()">
+            <i class="fas fa-download"></i> Download PDF
+          </button>
+        </div>
+      </div>
+      <div class="table-wrapper" style="margin-top:2rem">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Nama Barang</th><th>Jumlah Stok</th><th>Status</th></tr></thead>
+          <tbody id="laporanTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─── PROFIL SECTION ─── -->
+    <section id="sec-profil" class="section hidden">
+      <div class="section-header">
+        <h2>Profil Administrator</h2>
+        <p>Kelola informasi akun dan keamanan Anda</p>
+      </div>
+
+      <div class="profil-grid">
+
+        <!-- KARTU PROFIL -->
+        <div class="profil-card">
+          <div class="profil-avatar-wrap">
+            <div class="profil-avatar" id="profilAvatar">A</div>
+            <div class="profil-avatar-badge"><i class="fas fa-user-shield"></i></div>
+          </div>
+          <div class="profil-name" id="profilName">Administrator</div>
+          <div class="profil-username" id="profilUsername">@admin</div>
+          <div class="profil-role-badge" id="profilRoleBadge">Admin</div>
+          <div class="profil-meta">
+            <div class="profil-meta-item">
+              <i class="fas fa-calendar-plus"></i>
+              <span>Bergabung: <span id="profilJoined">-</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FORM EDIT NAMA -->
+        <div class="profil-forms">
+          <div class="form-card" style="margin-bottom:1.5rem">
+            <div class="card-head" style="margin-bottom:1.2rem">
+              <h3><i class="fas fa-pen-to-square"></i> Ubah Nama</h3>
+            </div>
+            <form id="namaForm" onsubmit="updateNama(event)">
+              <div class="form-group">
+                <label><i class="fas fa-id-card"></i> Nama Lengkap</label>
+                <input type="text" id="inputNamaLengkap" placeholder="Masukkan nama lengkap baru" required maxlength="150"/>
+              </div>
+              <div class="form-actions" style="margin-top:1rem">
+                <button type="submit" class="btn-primary" id="btnSimpanNama">
+                  <i class="fas fa-save"></i> Simpan Nama
+                </button>
+              </div>
+              <div id="namaMsg" class="hidden" style="margin-top:.8rem"></div>
+            </form>
+          </div>
+
+          <!-- FORM GANTI PASSWORD -->
+          <div class="form-card">
+            <div class="card-head" style="margin-bottom:1.2rem">
+              <h3><i class="fas fa-shield-halved"></i> Ganti Password</h3>
+            </div>
+            <form id="passForm" onsubmit="gantiPassword(event)">
+              <div class="form-group" style="margin-bottom:1rem">
+                <label><i class="fas fa-lock"></i> Password Lama</label>
+                <div class="input-group" style="margin-bottom:0">
+                  <i class="fas fa-key"></i>
+                  <input type="password" id="passLama" placeholder="Password saat ini" required/>
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:1rem">
+                <label><i class="fas fa-lock"></i> Password Baru</label>
+                <div class="input-group" style="margin-bottom:0">
+                  <i class="fas fa-key"></i>
+                  <input type="password" id="passBaru" placeholder="Minimal 6 karakter" required minlength="6"/>
+                </div>
+              </div>
+              <div class="form-group">
+                <label><i class="fas fa-lock"></i> Konfirmasi Password Baru</label>
+                <div class="input-group" style="margin-bottom:0">
+                  <i class="fas fa-key"></i>
+                  <input type="password" id="passUlang" placeholder="Ulangi password baru" required minlength="6"/>
+                </div>
+              </div>
+              <div class="form-actions" style="margin-top:1rem">
+                <button type="submit" class="btn-primary" id="btnGantiPass">
+                  <i class="fas fa-shield-halved"></i> Ganti Password
+                </button>
+              </div>
+              <div id="passMsg" class="hidden" style="margin-top:.8rem"></div>
+            </form>
+          </div>
+        </div>
+
+      </div><!-- /profil-grid -->
+    </section>
+
+  </main>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="fas fa-pen"></i> Edit Stok Barang</h3>
+      <button onclick="document.getElementById('editModal').classList.add('hidden')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editIndex"/>
+      <div class="form-group">
+        <label>Nama Barang</label>
+        <input type="text" id="editNama"/>
+      </div>
+      <div class="form-group">
+        <label>Jumlah Stok</label>
+        <input type="number" id="editStok" min="0"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Satuan</label>
+          <input type="text" id="editSatuan" placeholder="pcs / liter / set"/>
+        </div>
+        <div class="form-group">
+          <label>Harga (Rp)</label>
+          <input type="number" id="editHarga" min="0" step="500"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-primary" onclick="saveEdit()"><i class="fas fa-save"></i> Simpan</button>
+      <button class="btn-secondary" onclick="document.getElementById('editModal').classList.add('hidden')">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div id="deleteModal" class="modal-overlay hidden" onclick="closeModal(event)">
+  <div class="modal-box modal-sm">
+    <div class="modal-head danger">
+      <h3><i class="fas fa-trash"></i> Hapus Barang</h3>
+      <button onclick="document.getElementById('deleteModal').classList.add('hidden')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <p>Apakah Anda yakin ingin menghapus <strong id="deleteNama"></strong>?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger" onclick="confirmDelete()"><i class="fas fa-trash"></i> Hapus</button>
+      <button class="btn-secondary" onclick="document.getElementById('deleteModal').classList.add('hidden')">Batal</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
